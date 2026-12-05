@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #16213a;
+  --muted: #5d6b85;
+  --line: #d6dce6;
+  --accent: #2c55e8;
+  --accent-ink: #ffffff;
+  --done: #1f8a5b;
+  --warn: #b7791f;
+  --err: #c2372f;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1522;
+    --surface: #172033;
+    --ink: #e7ecf6;
+    --muted: #93a0bb;
+    --line: #2a3650;
+    --accent: #6f90ff;
+    --accent-ink: #0f1522;
+    --done: #4cc38a;
+    --warn: #e0a84a;
+    --err: #ff7b72;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1522; --surface: #172033; --ink: #e7ecf6; --muted: #93a0bb; --line: #2a3650;
+  --accent: #6f90ff; --accent-ink: #0f1522; --done: #4cc38a; --warn: #e0a84a; --err: #ff7b72;
+}
+
+* { box-sizing: border-box; }
+html { height: 100%; }
+body {
+  margin: 0; min-height: 100%;
+  background: var(--bg); color: var(--ink);
+  font: 400 15px/1.55 var(--sans);
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.shell {
+  max-width: 1180px; margin: 0 auto; padding: 28px 24px 56px;
+  display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px;
+  align-items: start;
+}
+header.top {
+  grid-column: 1 / -1;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+}
+header.top h1 {
+  margin: 0; font: 600 26px/1.1 var(--serif); letter-spacing: -0.01em;
+}
+header.top p { margin: 4px 0 0; color: var(--muted); }
+.theme-btn {
+  background: none; border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 12px; color: var(--muted); cursor: pointer;
+}
+.theme-btn:hover { color: var(--ink); border-color: var(--muted); }
+
+/* ---------- left column ---------- */
+.side { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 20px; }
+.ask {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px;
+}
+.ask label { display: block; font-weight: 600; margin-bottom: 8px; }
+.ask input {
+  width: 100%; padding: 11px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--bg);
+}
+.ask input::placeholder { color: var(--muted); }
+.ask .row { display: flex; gap: 8px; margin-top: 12px; }
+.btn {
+  border: 0; border-radius: 8px; padding: 11px 16px; cursor: pointer; font-weight: 600;
+  background: var(--accent); color: var(--accent-ink); flex: 1;
+}
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn.ghost {
+  background: none; color: var(--muted); border: 1px solid var(--line); flex: 0 0 auto;
+}
+.btn.ghost:hover:not(:disabled) { color: var(--ink); border-color: var(--muted); }
+
+/* pipeline tracker: a real sequence, so it is numbered */
+.track { list-style: none; margin: 0; padding: 0; position: relative; }
+.track li {
+  position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 12px;
+  padding-bottom: 22px;
+}
+.track li:last-child { padding-bottom: 0; }
+.track li::before {
+  content: ""; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px;
+  background: var(--line);
+}
+.track li:last-child::before { display: none; }
+.track li.done::before { background: var(--done); }
+.node {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 600; font-size: 14px;
+  border: 2px solid var(--line); background: var(--surface); color: var(--muted);
+  position: relative; z-index: 1;
+}
+.track li.running .node { border-color: var(--accent); color: var(--accent); }
+.track li.running .node::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  border: 2px solid var(--accent); opacity: .5;
+  animation: ping 1.4s ease-out infinite;
+}
+.track li.done .node { background: var(--done); border-color: var(--done); color: #fff; }
+.track li.error .node { background: var(--err); border-color: var(--err); color: #fff; }
+@keyframes ping { from { transform: scale(.8); opacity: .6; } to { transform: scale(1.35); opacity: 0; } }
+.track h3 { margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+.track p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.track .time { font-variant-numeric: tabular-nums; }
+
+/* ---------- right column ---------- */
+.main {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  min-height: 520px; display: flex; flex-direction: column; overflow: hidden;
+}
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); padding: 0 10px; overflow-x: auto; }
+.tab {
+  background: none; border: 0; padding: 14px 14px 12px; cursor: pointer; color: var(--muted);
+  border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-weight: 500;
+  display: flex; align-items: center; gap: 8px;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.tab.ready .dot { background: var(--done); }
+.toolbar {
+  display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px 0;
+}
+.toolbar button {
+  background: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px;
+  color: var(--muted); cursor: pointer; font-size: 13px;
+}
+.toolbar button:hover { color: var(--ink); border-color: var(--muted); }
+.panel { padding: 8px 40px 40px; flex: 1; overflow-wrap: anywhere; }
+.panel[hidden] { display: none; }
+
+.empty {
+  height: 100%; min-height: 380px; display: grid; place-content: center; text-align: center;
+  color: var(--muted); gap: 6px; padding: 0 24px;
+}
+.empty strong { color: var(--ink); font: 600 20px/1.2 var(--serif); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.chip {
+  border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 12px;
+  color: var(--muted); cursor: pointer; font-size: 13.5px;
+}
+.chip:hover { color: var(--accent); border-color: var(--accent); }
+
+.error-box {
+  margin: 20px 40px 0; padding: 12px 14px; border-radius: 8px;
+  border: 1px solid var(--err); color: var(--err); display: none;
+}
+.error-box.show { display: block; }
+
+/* rendered markdown */
+.md { font-family: var(--serif); font-size: 18px; line-height: 1.7; max-width: 68ch; }
+.md h1, .md h2, .md h3, .md h4 { font-family: var(--serif); line-height: 1.25; margin: 1.6em 0 .5em; letter-spacing: -0.005em; }
+.md h1 { font-size: 30px; margin-top: .8em; }
+.md h2 { font-size: 24px; }
+.md h3 { font-size: 20px; }
+.md p { margin: 0 0 1em; }
+.md ul, .md ol { padding-left: 1.3em; margin: 0 0 1em; }
+.md li { margin-bottom: .3em; }
+.md a { color: var(--accent); }
+.md code { font: 14px ui-monospace, Consolas, monospace; background: var(--bg); padding: 2px 5px; border-radius: 4px; }
+.md pre { background: var(--bg); padding: 14px; border-radius: 8px; overflow-x: auto; }
+.md pre code { padding: 0; background: none; }
+.md blockquote { margin: 0 0 1em; padding-left: 16px; border-left: 3px solid var(--line); color: var(--muted); }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 1.6em 0; }
+.md.sans { font-family: var(--sans); font-size: 15px; line-height: 1.6; max-width: 80ch; }
+.md.sans h1, .md.sans h2, .md.sans h3, .md.sans h4 { font-family: var(--sans); }
+.md.sans h1 { font-size: 22px; } .md.sans h2 { font-size: 18px; } .md.sans h3 { font-size: 16px; }
+
+.skeleton { display: grid; gap: 10px; padding-top: 24px; max-width: 68ch; }
+.skeleton i {
+  display: block; height: 14px; border-radius: 4px;
+  background: linear-gradient(90deg, var(--line), var(--bg), var(--line)); background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .panel { padding: 8px 20px 28px; }
+  .error-box { margin: 16px 20px 0; }
+  .md { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track li.running .node::after, .skeleton i { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div>
+      <h1>Research Desk</h1>
+      <p>Four agents search, read, write and review. You get a report and a critique.</p>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button">Switch theme</button>
+  </header>
+
+  <aside class="side">
+    <form class="ask" id="form">
+      <label for="topic">Research topic</label>
+      <input id="topic" name="topic" type="text" autocomplete="off" placeholder="e.g. Solid-state batteries in 2026" required>
+      <div class="row">
+        <button class="btn" id="runBtn" type="submit">Start research</button>
+        <button class="btn ghost" id="stopBtn" type="button" disabled>Stop</button>
+      </div>
+    </form>
+
+    <ol class="track" id="track" aria-label="Pipeline progress">
+      <li data-stage="search">
+        <span class="node">1</span>
+        <div><h3>Search agent</h3><p class="status">Finds recent, reliable sources</p></div>
+      </li>
+      <li data-stage="reader">
+        <span class="node">2</span>
+        <div><h3>Reader agent</h3><p class="status">Scrapes the most relevant page</p></div>
+      </li>
+      <li data-stage="writer">
+        <span class="node">3</span>
+        <div><h3>Writer</h3><p class="status">Drafts the report</p></div>
+      </li>
+      <li data-stage="critic">
+        <span class="node">4</span>
+        <div><h3>Critic</h3><p class="status">Reviews the report</p></div>
+      </li>
+    </ol>
+  </aside>
+
+  <main class="main">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="report" aria-selected="true"><span class="dot"></span>Report</button>
+      <button class="tab" role="tab" data-tab="feedback" aria-selected="false"><span class="dot"></span>Critic feedback</button>
+      <button class="tab" role="tab" data-tab="search_results" aria-selected="false"><span class="dot"></span>Search results</button>
+      <button class="tab" role="tab" data-tab="scraped_content" aria-selected="false"><span class="dot"></span>Scraped content</button>
+    </div>
+    <div class="error-box" id="errorBox" role="alert"></div>
+    <div class="toolbar"><button type="button" id="copyBtn">Copy</button><button type="button" id="dlBtn">Download .md</button></div>
+
+    <section class="panel" id="p-report" role="tabpanel"></section>
+    <section class="panel" id="p-feedback" role="tabpanel" hidden></section>
+    <section class="panel" id="p-search_results" role="tabpanel" hidden></section>
+    <section class="panel" id="p-scraped_content" role="tabpanel" hidden></section>
+  </main>
+</div>
+
+<script>
+(() => {
+  // Change this if your backend runs somewhere else.
+  const API_BASE = "";
+
+  const STAGES = ["search", "reader", "writer", "critic"];
+  const RUNNING_TEXT = {
+    search: "Searching the web...",
+    reader: "Scraping the top resource...",
+    writer: "Drafting the report...",
+    critic: "Reviewing the report...",
+  };
+  const IDLE_TEXT = {};
+  const RESULT_FOR_STAGE = { search: "search_results", reader: "scraped_content", writer: "report", critic: "feedback" };
+  const SANS_TABS = new Set(["search_results", "scraped_content", "feedback"]);
+  const EXAMPLES = ["Solid-state batteries in 2026", "How do mRNA vaccines work", "State of open-source LLMs", "Rise of vertical farming"];
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const form = $("#form"), topicEl = $("#topic"), runBtn = $("#runBtn"), stopBtn = $("#stopBtn");
+  const errorBox = $("#errorBox");
+
+  let source = null, data = {}, activeTab = "report", timer = null, stageStart = 0;
+
+  $$(".track li").forEach(li => { IDLE_TEXT[li.dataset.stage] = $(".status", li).textContent; });
+
+  /* ---------- theme ---------- */
+  $("#themeBtn").addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+
+  /* ---------- markdown (small, escapes HTML first) ---------- */
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function inline(t) {
+    t = esc(t);
+    t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
+    t = t.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    t = t.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+    t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    t = t.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+    return t;
+  }
+  function markdown(src) {
+    const lines = String(src || "").replace(/\r/g, "").split("\n");
+    let html = "", list = null, para = [], code = null;
+    const flushPara = () => { if (para.length) { html += "<p>" + inline(para.join(" ")) + "</p>"; para = []; } };
+    const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
+    for (const raw of lines) {
+      if (raw.trim().startsWith("```")) {
+        if (code === null) { flushPara(); closeList(); code = []; }
+        else { html += "<pre><code>" + esc(code.join("\n")) + "</code></pre>"; code = null; }
+        continue;
+      }
+      if (code !== null) { code.push(raw); continue; }
+      const line = raw.trimEnd();
+      let m;
+      if (!line.trim()) { flushPara(); closeList(); continue; }
+      if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flushPara(); closeList(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; continue; }
+      if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { flushPara(); closeList(); html += "<hr>"; continue; }
+      if ((m = line.match(/^>\s?(.*)$/))) { flushPara(); closeList(); html += `<blockquote>${inline(m[1])}</blockquote>`; continue; }
+      if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) { flushPara(); if (list !== "ul") { closeList(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; continue; }
+      if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { flushPara(); if (list !== "ol") { closeList(); html += "<ol>"; list = "ol"; } html += `<li>${inline(m[1])}</li>`; continue; }
+      closeList(); para.push(line.trim());
+    }
+    if (code !== null) html += "<pre><code>" + esc(code.join("\n")) + "</code></pre>";
+    flushPara(); closeList();
+    return html;
+  }
+
+  /* ---------- rendering ---------- */
+  function emptyState() {
+    return `<div class="empty"><strong>What should we look into?</strong>
+      <span>Enter a topic on the left, or start with one of these.</span>
+      <div class="chips">${EXAMPLES.map(e => `<button type="button" class="chip">${esc(e)}</button>`).join("")}</div></div>`;
+  }
+  function skeleton(text) {
+    return `<div class="skeleton" aria-live="polite"><span style="color:var(--muted)">${esc(text)}</span><i style="width:92%"></i><i style="width:78%"></i><i style="width:85%"></i><i style="width:60%"></i></div>`;
+  }
+  function renderPanel(key) {
+    const el = $("#p-" + key);
+    if (data[key]) {
+      el.innerHTML = `<div class="md ${SANS_TABS.has(key) ? "sans" : ""}">${markdown(data[key])}</div>`;
+    } else if (running()) {
+      const stage = STAGES.find(s => RESULT_FOR_STAGE[s] === key);
+      const li = $(`.track li[data-stage="${stage}"]`);
+      el.innerHTML = li.classList.contains("running") ? skeleton(RUNNING_TEXT[stage])
+        : (key === "report" || !anyData() ? skeleton("Waiting for earlier steps...") : skeleton("Waiting for earlier steps..."));
+    } else if (!anyData()) {
+      el.innerHTML = emptyState();
+    } else {
+      el.innerHTML = `<div class="empty"><span>Nothing here for this run.</span></div>`;
+    }
+    $(`.tab[data-tab="${key}"]`).classList.toggle("ready", !!data[key]);
+  }
+  const renderAll = () => Object.keys(RESULT_FOR_STAGE).forEach(s => renderPanel(RESULT_FOR_STAGE[s]));
+  const anyData = () => Object.keys(data).length > 0;
+  const running = () => source !== null;
+
+  function showTab(key) {
+    activeTab = key;
+    $$(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === key));
+    $$(".panel").forEach(p => p.hidden = p.id !== "p-" + key);
+    $("#copyBtn").parentElement.style.display = data[key] ? "flex" : "none";
+  }
+  $$(".tab").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+  document.addEventListener("click", e => {
+    if (e.target.classList.contains("chip")) { topicEl.value = e.target.textContent; topicEl.focus(); }
+  });
+
+  /* ---------- tracker ---------- */
+  function setStage(stage, state, extra) {
+    const li = $(`.track li[data-stage="${stage}"]`);
+    li.classList.remove("running", "done", "error");
+    if (state) li.classList.add(state);
+    const status = $(".status", li);
+    const node = $(".node", li);
+    node.textContent = state === "done" ? "✓" : state === "error" ? "!" : String(STAGES.indexOf(stage) + 1);
+    if (state === "running") status.textContent = RUNNING_TEXT[stage];
+    else if (state === "done") status.innerHTML = `Finished in <span class="time">${extra}s</span>`;
+    else if (state === "error") status.textContent = extra || "Failed";
+    else status.textContent = IDLE_TEXT[stage];
+  }
+  function resetTracker() { STAGES.forEach(s => setStage(s, null)); }
+
+  /* ---------- run ---------- */
+  function setBusy(busy) {
+    runBtn.disabled = busy; stopBtn.disabled = !busy; topicEl.disabled = busy;
+    runBtn.textContent = busy ? "Researching..." : "Start research";
+  }
+  function showError(msg) { errorBox.textContent = msg; errorBox.classList.add("show"); }
+  function finish() {
+    if (source) { source.close(); source = null; }
+    setBusy(false); renderAll(); showTab(activeTab);
+  }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const topic = topicEl.value.trim();
+    if (!topic || source) return;
+
+    data = {}; errorBox.classList.remove("show"); resetTracker();
+    source = new EventSource(`${API_BASE}/api/research?topic=${encodeURIComponent(topic)}`);
+    setBusy(true); renderAll(); showTab("report");
+
+    source.onmessage = ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "stage") {
+        if (msg.status === "running") { stageStart = performance.now(); setStage(msg.stage, "running"); }
+        renderAll();
+      } else if (msg.type === "result") {
+        const secs = ((performance.now() - stageStart) / 1000).toFixed(1);
+        setStage(msg.stage, "done", secs);
+        data[RESULT_FOR_STAGE[msg.stage]] = msg.content;
+        renderAll();
+        const key = RESULT_FOR_STAGE[msg.stage];
+        if (msg.stage === "writer") showTab("report");
+        else showTab(activeTab);
+        $(`.tab[data-tab="${key}"]`).classList.add("ready");
+      } else if (msg.type === "done") {
+        finish();
+      } else if (msg.type === "error") {
+        const li = $(".track li.running");
+        if (li) setStage(li.dataset.stage, "error", "Stopped with an error");
+        showError(msg.message || "Something went wrong while running the agents.");
+        finish();
+      }
+    };
+    source.onerror = () => {
+      if (!source) return;
+      const li = $(".track li.running");
+      if (li) setStage(li.dataset.stage, "error", "Connection lost");
+      showError("Cannot reach the server. Make sure server.py is running, then try again.");
+      finish();
+    };
+  });
+
+  stopBtn.addEventListener("click", () => {
+    const li = $(".track li.running");
+    if (li) setStage(li.dataset.stage, "error", "Stopped by you");
+    finish();
+  });
+
+  /* ---------- copy / download ---------- */
+  $("#copyBtn").addEventListener("click", async e => {
+    const text = data[activeTab]; if (!text) return;
+    try { await navigator.clipboard.writeText(text); e.target.textContent = "Copied"; }
+    catch { e.target.textContent = "Copy failed"; }
+    setTimeout(() => e.target.textContent = "Copy", 1400);
+  });
+  $("#dlBtn").addEventListener("click", () => {
+    const text = data[activeTab]; if (!text) return;
+    const name = (topicEl.value.trim() || "research").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+    a.download = `${name}-${activeTab}.md`;
+    a.click(); URL.revokeObjectURL(a.href);
+  });
+
+  renderAll(); showTab("report");
+})();
+</script>
+</body>
+</html>
